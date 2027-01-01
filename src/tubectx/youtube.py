@@ -11,13 +11,17 @@ import time
 from datetime import datetime, timezone
 
 import httplib2
+from google.auth.exceptions import RefreshError, TransportError
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload
 
+from tubectx.auth import expired
+from tubectx.config import Config
 from tubectx.errors import TubectxError, from_http
 from tubectx.video import Video, digest, parse_time
 
-NETWORK_ERRORS = (OSError, httplib2.HttpLib2Error, http.client.HTTPException)
+NETWORK_ERRORS = (OSError, httplib2.HttpLib2Error, http.client.HTTPException, TransportError)
+EXPECTED = (TubectxError, HttpError, RefreshError, *NETWORK_ERRORS)
 # videos.update resets these when they are left out, so every status change sends them back.
 KEEP = ("embeddable", "license", "publicStatsViewable")
 STEPS = ("metadata", "captions", "playlists", "thumbnail")
@@ -36,6 +40,17 @@ def now() -> str:
 
 def url(video_id: str) -> str:
     return f"https://youtu.be/{video_id}"
+
+
+def explain(error: Exception, context: str) -> TubectxError:
+    """Turn any expected failure into a TubectxError."""
+    if isinstance(error, TubectxError):
+        return error
+    if isinstance(error, HttpError):
+        return from_http(error, context)
+    if isinstance(error, RefreshError):
+        return expired(context, Config().get(context), error)
+    return TubectxError("network", f"Lost the connection to YouTube: {error}", "Run the command again.")
 
 
 def video_id_from(text: str) -> str:
@@ -250,10 +265,8 @@ def sync(youtube, channel: dict, video: Video, v: dict, context: str, only=STEPS
         try:
             act[step](youtube, channel, video, v, video_id, what, wait)
             steps[step] = "done"
-        except (HttpError, TubectxError, *NETWORK_ERRORS) as e:
-            error = from_http(e, context) if isinstance(e, HttpError) else e
-            if not isinstance(error, TubectxError):
-                error = TubectxError("network", f"Lost the connection to YouTube: {e}")
+        except EXPECTED as e:
+            error = explain(e, context)
             steps[step] = error.as_dict()
             failed = failed or error
     out = {"videoId": video_id, "url": url(video_id), "steps": steps}

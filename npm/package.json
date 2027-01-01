@@ -1,0 +1,13 @@
+{
+  "name": "tubectx",
+  "version": "0.1.0",
+  "description": "Upload to several YouTube channels from one command line, with a context for each channel. Built for people and AI agents.",
+  "license": "MIT",
+  "author": "Damodar Lohani",
+  "repository": { "type": "git", "url": "git+https://github.com/lohanidamodar/tubectx.git" },
+  "homepage": "https://github.com/lohanidamodar/tubectx#readme",
+  "keywords": ["youtube", "upload", "cli", "captions", "agents"],
+  "bin": { "tubectx": "tubectx.js" },
+  "files": ["tubectx.js", "checksums.json", "README.md", "LICENSE"],
+  "engines": { "node": ">=18.17" }
+}

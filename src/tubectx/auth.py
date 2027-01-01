@@ -7,8 +7,10 @@ import json
 import sys
 from datetime import datetime, timezone
 
+from googleapiclient.errors import HttpError
+
 from tubectx.config import Config, write_json
-from tubectx.errors import TubectxError
+from tubectx.errors import TubectxError, from_http
 
 # The one scope that covers uploads, thumbnails, playlists, edits and captions.
 SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
@@ -48,7 +50,10 @@ def login(config: Config, name: str, client: str, expected: str | None, open_bro
         raise TubectxError("usage", f'There is no OAuth client named "{client}"',
                            "Add the JSON file from the Google Cloud console with: tubectx client add FILE")
     creds = browser_sign_in(client_file, open_browser, timeout)
-    channel = my_channel(build_service(creds))
+    try:
+        channel = my_channel(build_service(creds))
+    except HttpError as e:
+        raise from_http(e, name) from e
     if expected and channel["id"] != expected:
         raise TubectxError(
             "wrong_channel", f"You picked {channel['snippet']['title']} ({channel['id']}), but \"{name}\" is for "

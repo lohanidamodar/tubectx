@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tubectx import __version__, auth
 from tubectx.config import Config, check_name, write_json
-from tubectx.errors import TubectxError, from_http
+from tubectx.errors import TubectxError
 from tubectx.video import ANSWERS, DEFAULTS, Video, parse_time, problem_with
 
 TEMPLATE = {
@@ -121,19 +121,15 @@ def context_check(a, config):
 
 def each(config, names, act):
     """Run one action per channel. A failure on one channel doesn't stop the others."""
-    from googleapiclient.errors import HttpError
-
-    from tubectx.youtube import NETWORK_ERRORS
+    from tubectx.youtube import EXPECTED, explain
 
     results, first = [], None
     for name in names:
         out = {"context": name, "channel": config.contexts[name]["channelTitle"]}
         try:
             out = {**out, "ok": True, **act(*auth.connect(config, name), name)}
-        except (TubectxError, HttpError, *NETWORK_ERRORS) as e:
-            error = from_http(e, name) if isinstance(e, HttpError) else e
-            if not isinstance(error, TubectxError):
-                error = TubectxError("network", f"Lost the connection to YouTube: {e}", "Run the command again.")
+        except EXPECTED as e:
+            error = explain(e, name)
             first = first or error
             out = {**out, "ok": False, "error": error.as_dict()}
         results.append(out)
