@@ -17,7 +17,9 @@ def home() -> Path:
     if os.environ.get("TUBECTX_HOME"):
         return Path(os.environ["TUBECTX_HOME"]).expanduser()
     if sys.platform == "win32":
-        return Path(os.environ.get("APPDATA") or Path.home() / "AppData" / "Roaming") / "tubectx"
+        # Not AppData: Windows gives some packaged apps (terminals and AI agents among them) a private copy
+        # of it, so a sign-in made there would be invisible everywhere else.
+        return Path.home() / ".tubectx"
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "tubectx"
 
 

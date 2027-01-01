@@ -1,8 +1,9 @@
 import json
+from pathlib import Path
 
 import pytest
 
-from tubectx import auth, cli
+from tubectx import auth, cli, config
 from tubectx.config import Config, write_json
 from tubectx.video import parse_time
 from tubectx.youtube import video_id_from
@@ -263,6 +264,13 @@ def test_links_and_ids():
     for text in ("-bcdefghij_", "https://youtu.be/-bcdefghij_?si=x", "https://www.youtube.com/watch?v=-bcdefghij_",
                  "https://youtube.com/shorts/-bcdefghij_", "https://studio.youtube.com/video/-bcdefghij_/edit"):
         assert video_id_from(text) == "-bcdefghij_"
+
+
+def test_windows_home_is_not_in_appdata(monkeypatch):
+    monkeypatch.delenv("TUBECTX_HOME", raising=False)
+    monkeypatch.setenv("APPDATA", "somewhere")
+    monkeypatch.setattr(config.sys, "platform", "win32")
+    assert config.home() == Path.home() / ".tubectx"
 
 
 def test_json_flag_works_in_both_places(channels, capsys):

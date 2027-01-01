@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "tubectx"
-version = "0.1.0"
+version = "0.1.1"
 description = "Upload to several YouTube channels from one command line, with a context for each channel. Built for people and AI agents."
 readme = "README.md"
 license = "MIT"
