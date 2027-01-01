@@ -71,7 +71,7 @@ jobs:
           mkdir -p "srv/v$version" && cp release/* "srv/v$version/"
           (cd srv && python3 -m http.server 8765 --bind 127.0.0.1 &) ; sleep 2
           export TUBECTX_DOWNLOAD_URL=http://127.0.0.1:8765
-          npm install --global release/tubectx-npm.tgz
+          npm install --global ./release/tubectx-npm.tgz
           test "$(tubectx --version)" = "tubectx $version"
           TUBECTX_DOWNLOAD_URL="$TUBECTX_DOWNLOAD_URL/v$version" TUBECTX_BIN="$PWD/bin" sh install.sh
           test "$(bin/tubectx --version)" = "tubectx $version"
