@@ -105,7 +105,7 @@ The channel is chosen in this order: `--context`, `"context"` in the video file,
 
 ## Where sign-ins are kept
 
-In `~/.config/tubectx`, or `%APPDATA%\tubectx` on Windows. Set `TUBECTX_HOME` to use another folder. They are plain files that give full access to your channels, so never share them or commit them.
+In `~/.config/tubectx`, or `%USERPROFILE%\.tubectx` on Windows. Set `TUBECTX_HOME` to use another folder. They are plain files that give full access to your channels, so never share them or commit them.
 
 ## Limits
 
@@ -131,7 +131,7 @@ To build the program yourself: `pip install pyinstaller && pyinstaller packaging
 npm needs one manual start, because a package must exist before npm can trust a workflow to publish it. After the first GitHub release, its owner runs:
 
     npm login
-    npm publish https://github.com/lohanidamodar/tubectx/releases/download/v0.1.0/tubectx-npm.tgz
+    npm publish https://github.com/lohanidamodar/tubectx/releases/download/v0.1.1/tubectx-npm.tgz
     npm trust github tubectx --repo lohanidamodar/tubectx --file release.yml --allow-publish
 
 npm drops that trust if no release uses it within 2 days; then run the last command again just before the next release.

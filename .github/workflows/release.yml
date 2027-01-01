@@ -78,9 +78,28 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: release, path: release/, if-no-files-found: error }
 
+  windows-installer:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: release }
+      - name: Install from a local copy of the release, with the PowerShell that Windows includes
+        shell: powershell
+        run: |
+          $server = Start-Process python -ArgumentList "-m http.server 8765 --bind 127.0.0.1 --directory release" -PassThru
+          Start-Sleep 3
+          $env:TUBECTX_DOWNLOAD_URL = "http://127.0.0.1:8765"
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          Stop-Process $server.Id
+          $version = python packaging/version.py
+          if ((tubectx --version) -ne "tubectx $version") { throw "The installed program is not version $version" }
+          if ([Environment]::GetEnvironmentVariable("Path", "User") -notlike "*Programs\tubectx*") { throw "PATH was not set" }
+
   github:
     if: github.ref_type == 'tag'
-    needs: [test, package]
+    needs: [test, package, windows-installer]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:

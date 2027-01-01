@@ -3,7 +3,8 @@
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $name = "tubectx-windows-x64.exe"
-$base = "https://github.com/lohanidamodar/tubectx/releases/latest/download"
+$base = if ($env:TUBECTX_DOWNLOAD_URL) { $env:TUBECTX_DOWNLOAD_URL }
+    else { "https://github.com/lohanidamodar/tubectx/releases/latest/download" }
 $folder = Join-Path $env:LOCALAPPDATA "Programs\tubectx"
 New-Item -ItemType Directory -Force $folder | Out-Null
 $new = Join-Path $folder "tubectx.new.exe"
