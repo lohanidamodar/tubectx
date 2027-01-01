@@ -233,6 +233,7 @@ def test_reading(channels, film, run):
     run("upload", film)
     shown = run("show", film)[1]["results"][0]
     assert (shown["privacy"], shown["captions"], shown["localizations"]) == ("private", ["en", "ne"], ["en"])
+    assert shown["definition"] == "hd"
     assert run("show", "vid1")[0] == 0
     assert run("show", "nope")[0] == 7
     assert run("videos")[1]["results"][0]["videos"][0]["videoId"] == "vid1"

@@ -323,7 +323,7 @@ def set_visibility(youtube, channel: dict, video: Video, v: dict, privacy: str, 
 
 
 def show(youtube, channel: dict, video_id: str) -> dict:
-    live = fetch(youtube, channel, video_id, "status,processingDetails,localizations")
+    live = fetch(youtube, channel, video_id, "status,processingDetails,localizations,contentDetails")
     status = live["status"]
     tracks = youtube.captions().list(part="snippet", videoId=video_id).execute().get("items", [])
     return {
@@ -331,6 +331,7 @@ def show(youtube, channel: dict, video_id: str) -> dict:
         "privacy": status["privacyStatus"], "publishAt": status.get("publishAt"),
         "uploadStatus": status.get("uploadStatus"),
         "processing": live.get("processingDetails", {}).get("processingStatus"),
+        "definition": live.get("contentDetails", {}).get("definition"),
         "madeForKids": status.get("selfDeclaredMadeForKids", status.get("madeForKids")),
         **{k: status.get(k) for k in KEEP},
         "localizations": sorted(live.get("localizations", {})),
