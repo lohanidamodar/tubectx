@@ -10,3 +10,7 @@ client_secret*.json
 token*.json
 clients/
 tokens/
+npm/checksums.json
+build/
+npm/README.md
+npm/LICENSE

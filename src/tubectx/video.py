@@ -19,7 +19,7 @@ FIELDS = {
     "publishAt": str, "license": str, "embeddable": bool, "publicStatsViewable": bool,
     "notifySubscribers": bool, **dict.fromkeys(ANSWERS, bool),
 }
-RECORDS = ("uploads", "youtubeId", "uploadedAt", "publishedAt")
+RECORDS = ("uploads", "youtubeId", "uploadedAt", "publishedAt", "scheduledAt")
 # What a context may fill in when the video file leaves it out.
 DEFAULTS = ("tags", "category", "language", "playlists", "license", "embeddable", "publicStatsViewable",
             "notifySubscribers", *ANSWERS)

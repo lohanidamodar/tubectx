@@ -16,9 +16,19 @@ Upload to several YouTube channels from one command line. Each channel gets its 
 
 ## Install
 
-Python 3.10 or newer.
+**Windows**, in PowerShell:
+
+    irm https://raw.githubusercontent.com/lohanidamodar/tubectx/main/install.ps1 | iex
+
+**macOS and Linux**:
+
+    curl -fsSL https://raw.githubusercontent.com/lohanidamodar/tubectx/main/install.sh | sh
+
+**With Python** 3.10 or newer:
 
     pipx install git+https://github.com/lohanidamodar/tubectx
+
+The first two download one ready-made program and check its checksum. Run them again to update. You can also take the program from the [releases page](https://github.com/lohanidamodar/tubectx/releases/latest). It is not code-signed, so Windows or macOS may warn about it when you download it in a browser.
 
 ## Set up Google access
 
@@ -26,8 +36,8 @@ tubectx ships without Google credentials, because [YouTube's developer policies]
 
 1. Create a project in the [Google Cloud console](https://console.cloud.google.com/) and enable **YouTube Data API v3**.
 2. Set up the consent screen and choose a user type. This can't be switched later between Personal and the others.
-   - **Personal**: only the Google account that made the project can sign in. There is no app verification and the sign-in doesn't expire after 7 days.
-   - **External**: other Google accounts can sign in too. While its status is "Testing", **every sign-in stops working after 7 days**. "In production" avoids that; until Google verifies the app, people see an "unverified app" warning and at most 100 users can sign in.
+   - **External**: works with every kind of channel. While its status is "Testing", **every sign-in stops working after 7 days**, so move it to "In production" before you sign in. Until Google verifies the app, people see an "unverified app" warning and at most 100 users can sign in.
+   - **Personal**: no verification and no 7-day limit, but only the Google account that made the project can sign in. In our test it refused a channel that the account manages, with `Error 403: client_user_mismatch`. Such channels, often called brand accounts, sign in as an account of their own. Choose it only if your channel is the Google account's own.
 
    See [Google's page on user types](https://support.google.com/cloud/answer/15549945).
 3. Create an OAuth client of type **Desktop app** and download its JSON file.
@@ -110,6 +120,21 @@ In `~/.config/tubectx`, or `%APPDATA%\tubectx` on Windows. Set `TUBECTX_HOME` to
     ruff check .
 
 The tests use an in-memory YouTube and never touch the network.
+
+To build the program yourself: `pip install pyinstaller && pyinstaller packaging/tubectx.spec`.
+
+### Release
+
+1. Change the version in `pyproject.toml`, `src/tubectx/__init__.py` and `npm/package.json`.
+2. Push a tag such as `v0.2.0`. The release workflow tests, builds and checks the programs, and publishes them on GitHub and npm.
+
+npm needs one manual start, because a package must exist before npm can trust a workflow to publish it. After the first GitHub release, its owner runs:
+
+    npm login
+    npm publish https://github.com/lohanidamodar/tubectx/releases/download/v0.1.0/tubectx-npm.tgz
+    npm trust github tubectx --repo lohanidamodar/tubectx --file release.yml --allow-publish
+
+npm drops that trust if no release uses it within 2 days; then run the last command again just before the next release.
 
 ## License
 

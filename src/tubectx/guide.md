@@ -25,6 +25,8 @@ tubectx uploads videos to one or more YouTube channels. Each linked channel is a
 
 Run `upload` in the background if your shell has a time limit. After editing the video file, or a caption or thumbnail file, run `tubectx sync film.json`: it sends only what changed.
 
+In `show`, `definition` is `hd` once YouTube has an HD version. Just after an upload it can still be `sd`.
+
 ## The video file
 
 File paths are relative to the video file.

@@ -1,0 +1,112 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [packaging/**, npm/**, install.*, pyproject.toml, .github/workflows/release.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - name: Check that the versions match
+        run: python packaging/version.py ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+      - run: pip install -e . --group dev
+      - run: ruff check .
+      - run: pytest
+
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, name: tubectx-windows-x64.exe }
+          - { os: macos-15, name: tubectx-macos-arm64 }
+          - { os: macos-15-intel, name: tubectx-macos-x64 }
+          # The older Ubuntu, so the program also runs on older Linux systems.
+          - { os: ubuntu-22.04, name: tubectx-linux-x64 }
+          - { os: ubuntu-22.04-arm, name: tubectx-linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - run: pip install . pyinstaller
+      - run: pyinstaller packaging/tubectx.spec
+      - run: mkdir out && mv dist/tubectx* "out/${{ matrix.name }}"
+      - run: python packaging/smoke.py "out/${{ matrix.name }}"
+        env: { PYTHONUTF8: "1" }
+      - uses: actions/upload-artifact@v7
+        with: { name: "${{ matrix.name }}", path: out/, if-no-files-found: error }
+
+  package:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v8
+        with: { pattern: tubectx-*, path: release, merge-multiple: true }
+      - name: Write the checksums and make the npm package
+        run: |
+          (cd release && sha256sum tubectx-* | tee SHA256SUMS.txt)
+          node -e '
+            const lines = require("fs").readFileSync("release/SHA256SUMS.txt", "utf8").trim().split("\n");
+            const sums = Object.fromEntries(lines.map((l) => l.split(/\s+\*?/).reverse()));
+            if (Object.keys(sums).length !== 5) throw new Error("expected 5 programs");
+            require("fs").writeFileSync("npm/checksums.json", JSON.stringify(sums, null, 2));'
+          cp README.md LICENSE npm/
+          (cd npm && npm pack --pack-destination ..)
+          mv tubectx-[0-9]*.tgz release/tubectx-npm.tgz
+      - name: Install both ways from a local copy of the release
+        run: |
+          version=$(python3 packaging/version.py)
+          mkdir -p "srv/v$version" && cp release/* "srv/v$version/"
+          (cd srv && python3 -m http.server 8765 --bind 127.0.0.1 &) ; sleep 2
+          export TUBECTX_DOWNLOAD_URL=http://127.0.0.1:8765
+          npm install --global ./release/tubectx-npm.tgz
+          test "$(tubectx --version)" = "tubectx $version"
+          TUBECTX_DOWNLOAD_URL="$TUBECTX_DOWNLOAD_URL/v$version" TUBECTX_BIN="$PWD/bin" sh install.sh
+          test "$(bin/tubectx --version)" = "tubectx $version"
+      - uses: actions/upload-artifact@v7
+        with: { name: release, path: release/, if-no-files-found: error }
+
+  github:
+    if: github.ref_type == 'tag'
+    needs: [test, package]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: release }
+      - run: gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+        env: { GH_TOKEN: "${{ github.token }}" }
+
+  npm:
+    if: github.ref_type == 'tag'
+    needs: github
+    runs-on: ubuntu-latest
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, registry-url: "https://registry.npmjs.org" }
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: release }
+      - name: Publish to npm
+        run: |
+          if ! npm view tubectx version; then
+            echo "::notice::tubectx is not on npm yet. Its owner publishes the first version; see README."
+            exit 0
+          fi
+          if [ -n "$(npm view "tubectx@${GITHUB_REF_NAME#v}" version)" ]; then
+            echo "::notice::This version is already on npm."
+            exit 0
+          fi
+          npm publish ./release/tubectx-npm.tgz

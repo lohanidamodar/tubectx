@@ -28,7 +28,8 @@ class FakeYouTube:
                         "publishedAt": "2027-01-01T00:00:00Z"},
             "status": {"privacyStatus": "private", "embeddable": True, "license": "youtube",
                        "publicStatsViewable": True, "uploadStatus": "processed", **status},
-            "processingDetails": {"processingStatus": "succeeded"}, "localizations": {}}
+            "processingDetails": {"processingStatus": "succeeded"}, "contentDetails": {"definition": "hd"},
+            "localizations": {}}
         return self.videos[video_id]
 
     def request(self, uri, method="GET", body=None, headers=None, **_):

@@ -3,7 +3,7 @@ import json
 import pytest
 
 from tubectx import auth, cli
-from tubectx.config import Config
+from tubectx.config import Config, write_json
 from tubectx.video import parse_time
 from tubectx.youtube import video_id_from
 
@@ -233,6 +233,7 @@ def test_reading(channels, film, run):
     run("upload", film)
     shown = run("show", film)[1]["results"][0]
     assert (shown["privacy"], shown["captions"], shown["localizations"]) == ("private", ["en", "ne"], ["en"])
+    assert shown["definition"] == "hd"
     assert run("show", "vid1")[0] == 0
     assert run("show", "nope")[0] == 7
     assert run("videos")[1]["results"][0]["videos"][0]["videoId"] == "vid1"
@@ -268,3 +269,27 @@ def test_json_flag_works_in_both_places(channels, capsys):
     for args in (["--json", "context", "list"], ["context", "list", "--json"]):
         assert cli.run(args) == 0
         assert json.loads(capsys.readouterr().out)["ok"] is True
+
+
+def test_sign_in_says_when_the_api_is_off(channels, run, monkeypatch):
+    write_json(Config().client_file("default"), {"installed": {}})
+    monkeypatch.setattr(auth, "browser_sign_in", lambda *a: type("Creds", (), {"token": "one"}))
+    channels["one"].fail["GET channels"] = (403, "accessNotConfigured")
+    code, out = run("context", "add", "new")
+    assert code == 1 and "YouTube Data API v3" in out["error"]["hint"]
+    assert "new" not in Config().contexts
+
+
+def test_sign_in_lost_during_an_upload_is_still_finished_later(channels, film, run, monkeypatch):
+    from google.auth.exceptions import RefreshError
+
+    from tubectx import youtube
+
+    def lost(*a):
+        raise RefreshError("invalid_grant")
+
+    monkeypatch.setattr(youtube, "put_captions", lost)
+    code, out = run("upload", film)
+    error = out["results"][0]["error"]
+    assert (code, error["code"], error["videoId"]) == (3, "sign_in_needed", "vid1")
+    assert "tubectx login one" in error["hint"] and "tubectx sync" in error["hint"]
