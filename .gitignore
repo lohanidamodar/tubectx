@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.venv/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Sign-in files never belong in a repository
+client_secret*.json
+token*.json
+clients/
+tokens/
